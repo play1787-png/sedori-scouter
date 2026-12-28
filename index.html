@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>せどりスカウター</title>
+<style>
+body {
+  background: #111;
+  color: white;
+  font-family: sans-serif;
+  text-align: center;
+  margin: 15px;
+}
+video {
+  width: 100%;
+  background: #222;
+  border-radius: 12px;
+}
+button {
+  padding: 15px;
+  margin: 8px;
+  font-size: 18px;
+  border: none;
+  border-radius: 10px;
+  color: white;
+}
+#start { background: #d32f2f; }
+#stop { background: #555; }
+</style>
+</head>
+<body>
+
+<h1>せどりスカウター</h1>
+<p>第1段階 カメラ動作テスト</p>
+
+<video id="camera" autoplay playsinline muted></video>
+
+<p id="status">カメラ停止中</p>
+
+<button id="start">カメラ起動</button>
+<button id="stop">停止</button>
+
+<script>
+let stream = null;
+const video = document.getElementById("camera");
+const status = document.getElementById("status");
+const start = document.getElementById("start");
+const stop = document.getElementById("stop");
+
+start.onclick = async function () {
+  start.disabled = true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: "environment" }
+      },
+      audio: false
+    });
+    video.srcObject = stream;
+    await video.play();
+    status.textContent = "カメラ起動成功";
+  } catch (error) {
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+    }
+    video.srcObject = null;
+    status.textContent = "起動失敗：" + error.message;
+    start.disabled = false;
+  }
+};
+
+stop.onclick = function () {
+  if (stream) {
+    stream.getTracks().forEach(t => t.stop());
+    stream = null;
+  }
+  video.srcObject = null;
+  status.textContent = "カメラ停止中";
+  start.disabled = false;
+};
+</script>
+
+</body>
+</html>
