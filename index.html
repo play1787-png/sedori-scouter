@@ -4,81 +4,187 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>せどりスカウター</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <style>
 body {
   background: #111;
   color: white;
   font-family: sans-serif;
   text-align: center;
-  margin: 15px;
+  margin: 12px;
 }
+h1 { font-size: 26px; }
 video {
   width: 100%;
+  max-height: 45vh;
+  object-fit: contain;
   background: #222;
   border-radius: 12px;
 }
+button, select {
+  padding: 12px;
+  margin: 5px;
+  font-size: 16px;
+  border-radius: 8px;
+}
 button {
-  padding: 15px;
-  margin: 8px;
-  font-size: 18px;
   border: none;
-  border-radius: 10px;
   color: white;
 }
 #start { background: #d32f2f; }
 #stop { background: #555; }
+#status { color: #ffdf65; }
+#result {
+  background: #222;
+  padding: 15px;
+  min-height: 80px;
+  text-align: left;
+  white-space: pre-wrap;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
 </style>
 </head>
 <body>
 
 <h1>せどりスカウター</h1>
-<p>第1段階 カメラ動作テスト</p>
+<p>第2段階 自動文字認識</p>
+
+<select id="mode">
+<option value="jpn+eng">商品・横書き</option>
+<option value="jpn_vert">本・縦書き</option>
+</select>
 
 <video id="camera" autoplay playsinline muted></video>
 
-<p id="status">カメラ停止中</p>
+<div>
+<button id="start">認識開始</button>
+<button id="stop" disabled>停止</button>
+</div>
 
-<button id="start">カメラ起動</button>
-<button id="stop">停止</button>
+<p id="status">停止中</p>
+
+<h3>認識した文字</h3>
+<div id="result">まだ認識していません</div>
+
+<canvas id="canvas" hidden></canvas>
 
 <script>
-let stream = null;
 const video = document.getElementById("camera");
+const canvas = document.getElementById("canvas");
 const status = document.getElementById("status");
+const result = document.getElementById("result");
 const start = document.getElementById("start");
 const stop = document.getElementById("stop");
+const mode = document.getElementById("mode");
 
-start.onclick = async function () {
+let stream = null;
+let worker = null;
+let running = false;
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+start.onclick = async () => {
   start.disabled = true;
+  mode.disabled = true;
+  running = true;
+
   try {
+    status.textContent = "カメラ起動中";
+
     stream = await navigator.mediaDevices.getUserMedia({
       video: {
-        facingMode: { ideal: "environment" }
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 }
       },
       audio: false
     });
+
     video.srcObject = stream;
     await video.play();
-    status.textContent = "カメラ起動成功";
+    stop.disabled = false;
+
+    status.textContent = "文字認識データ準備中";
+
+    worker = await Tesseract.createWorker(
+      mode.value,
+      1,
+      {
+        logger: m => {
+          if (running && m.status === "recognizing text") {
+            status.textContent =
+              "認識中 " + Math.round(m.progress * 100) + "%";
+          }
+        }
+      }
+    );
+
+    while (running) {
+      if (!video.videoWidth) {
+        await wait(500);
+        continue;
+      }
+
+      const scale = Math.min(
+        1, 1600 / Math.max(video.videoWidth, video.videoHeight)
+      );
+
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+
+      canvas.getContext("2d").drawImage(
+        video, 0, 0, canvas.width, canvas.height
+      );
+
+      status.textContent = "文字を認識中";
+
+      const data = await worker.recognize(canvas);
+
+      if (!running) break;
+
+      result.textContent =
+        data.data.text.trim() || "文字が見つかりません";
+
+      status.textContent =
+        "認識完了・次の読み取り待ち";
+
+      await wait(2000);
+    }
+
   } catch (error) {
+    status.textContent = "エラー：" + error.message;
+  } finally {
+    running = false;
+
     if (stream) {
       stream.getTracks().forEach(t => t.stop());
       stream = null;
     }
+
     video.srcObject = null;
-    status.textContent = "起動失敗：" + error.message;
+
+    if (worker) {
+      try { await worker.terminate(); } catch (e) {}
+      worker = null;
+    }
+
     start.disabled = false;
+    stop.disabled = true;
+    mode.disabled = false;
   }
 };
 
-stop.onclick = function () {
+stop.onclick = () => {
+  running = false;
+  stop.disabled = true;
+
   if (stream) {
     stream.getTracks().forEach(t => t.stop());
-    stream = null;
   }
+
   video.srcObject = null;
-  status.textContent = "カメラ停止中";
-  start.disabled = false;
+  status.textContent = "停止中";
 };
 </script>
 
