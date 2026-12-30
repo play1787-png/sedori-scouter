@@ -242,6 +242,29 @@ async function analyze() {
   }
 }
 </script>
+<h2>メルカリ相場検索</h2>
 
+<input id="marketKeyword" type="text"
+placeholder="漫画タイトル・巻数を入力">
+
+<button style="background:#42ff99;color:#101820;"
+onclick="searchMercari()">
+メルカリ売り切れ商品を検索
+</button>
+
+<script>
+function searchMercari() {
+  const keyword = document.getElementById("marketKeyword").value.trim();
+  if (!keyword) {
+    alert("漫画タイトルを入力してください");
+    return;
+  }
+  window.open(
+    "https://jp.mercari.com/search?keyword=" +
+    encodeURIComponent(keyword) +
+    "&status=sold_out", "_blank", "noopener"
+  );
+}
+</script>
 </body>
 </html>
