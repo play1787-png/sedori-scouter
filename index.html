@@ -266,5 +266,47 @@ function searchMercari() {
   );
 }
 </script>
+<h2>漫画別・売り切れ相場検索</h2>
+<div id="autoMarket"></div>
+
+<script>
+const marketObserver = new MutationObserver(() => {
+  const area = document.getElementById("autoMarket");
+  const text = result.textContent;
+  area.replaceChildren();
+
+  const pattern = /作品名\s*[:：]\s*\**\s*([^\n]+)/g;
+  const books = new Set();
+
+  for (const match of text.matchAll(pattern)) {
+    const title = match[1].replace(/\*/g, "").trim();
+    if (title) books.add(title);
+  }
+
+  for (const title of books) {
+    const button = document.createElement("button");
+    button.textContent = title + " の売り切れ相場";
+    button.style.background = "#42ff99";
+    button.style.color = "#101820";
+
+    button.onclick = () => {
+      window.open(
+        "https://jp.mercari.com/search?keyword=" +
+        encodeURIComponent(title) +
+        "&status=sold_out",
+        "_blank", "noopener"
+      );
+    };
+
+    area.appendChild(button);
+  }
+});
+
+marketObserver.observe(result, {
+  childList: true,
+  characterData: true,
+  subtree: true
+});
+</script>
 </body>
 </html>
