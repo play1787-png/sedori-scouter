@@ -275,7 +275,7 @@ const marketObserver = new MutationObserver(() => {
   const text = result.textContent;
   area.replaceChildren();
 
-  const pattern = /作品名\s*[:：]\s*\**\s*([^\n]+)/g;
+  const pattern = /(?:作品名|タイトル)\s*\**\s*[:：]\s*\**\s*([^\n]+)/g;
   const books = new Set();
 
   for (const match of text.matchAll(pattern)) {
