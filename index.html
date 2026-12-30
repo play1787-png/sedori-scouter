@@ -292,7 +292,7 @@ const marketObserver = new MutationObserver(() => {
     button.onclick = () => {
     window.location.href =
   "https://jp.mercari.com/search?keyword=" +
-  encodeURIComponent(title) +
+  encodeURIComponent('"' + title + '" 漫画') +
   "&status=sold_out";
     };
 
