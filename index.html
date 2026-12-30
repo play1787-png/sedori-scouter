@@ -290,12 +290,10 @@ const marketObserver = new MutationObserver(() => {
     button.style.color = "#101820";
 
     button.onclick = () => {
-      window.open(
-        "https://jp.mercari.com/search?keyword=" +
-        encodeURIComponent(title) +
-        "&status=sold_out",
-        "_blank", "noopener"
-      );
+    window.location.href =
+  "https://jp.mercari.com/search?keyword=" +
+  encodeURIComponent(title) +
+  "&status=sold_out";
     };
 
     area.appendChild(button);
