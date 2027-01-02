@@ -293,7 +293,7 @@ const marketObserver = new MutationObserver(() => {
   const url =
     "https://jp.mercari.com/search?keyword=" +
     encodeURIComponent('"' + title + '" 漫画') +
-    "&status=sold_out%7Ctrading";
+    "&category_id=71&status=sold_out%7Ctrading";
   window.open(url, "_blank");
 };
 
